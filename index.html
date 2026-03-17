@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>6S检查助手</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <!-- 统一的 Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1E88E5',
+            secondary: '#64B5F6',
+            success: '#4CAF50',
+            warning: '#FFC107',
+            danger: '#F44336',
+            dark: '#263238',
+            light: '#ECEFF1',
+            'gray-medium': '#90A4AE'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      .transition-all-300 {
+        transition: all 0.3s ease;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans">
+  <!-- 应用容器 -->
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- 页面内容区域 -->
+    <main class="flex-1 pb-16">
+      <!-- 首页/仪表盘 -->
+      <section id="dashboard" class="page active">
+        <div class="bg-primary text-white p-4 shadow-md">
+          <div class="flex justify-between items-center">
+            <h1 class="text-2xl font-bold">6S检查助手</h1>
+            <div class="relative">
+              <span class="absolute -top-1 -right-1 bg-danger text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">3</span>
+              <i class="fa fa-bell text-xl"></i>
+            </div>
+          </div>
+          <p class="text-sm opacity-80">欢迎回来，管理员</p>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="p-4 grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-gray-medium text-sm">待整改问题</p>
+                <p class="text-3xl font-bold text-danger">12</p>
+              </div>
+              <div class="bg-danger bg-opacity-10 p-3 rounded-full">
+                <i class="fa fa-exclamation-triangle text-danger"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-danger">-3 较昨日</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-gray-medium text-sm">本周检查次数</p>
+                <p class="text-3xl font-bold text-primary">28</p>
+              </div>
+              <div class="bg-primary bg-opacity-10 p-3 rounded-full">
+                <i class="fa fa-check-square-o text-primary"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-success">+5 较上周</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-gray-medium text-sm">整改完成率</p>
+                <p class="text-3xl font-bold text-success">85%</p>
+              </div>
+              <div class="bg-success bg-opacity-10 p-3 rounded-full">
+                <i class="fa fa-line-chart text-success"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-success">+3% 较上月</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-gray-medium text-sm">问题总数</p>
+                <p class="text-3xl font-bold text-dark">156</p>
+              </div>
+              <div class="bg-dark bg-opacity-10 p-3 rounded-full">
+                <i class="fa fa-database text-dark"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-danger">+12 本月</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 快速操作按钮 -->
+        <div class="p-4">
+          <h2 class="text-lg font-bold mb-4">快速操作</h2>
+          <div class="grid grid-cols-2 gap-4">
+            <button id="new-check-btn" class="bg-primary text-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center transition-all-300 hover:shadow-card-hover hover:bg-primary-dark">
+              <i class="fa fa-camera text-2xl mb-2"></i>
+              <span>新建检查</span>
+            </button>
+            <button id="pending-rect-btn" class="bg-warning text-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center transition-all-300 hover:shadow-card-hover hover:bg-warning-dark">
+              <i class="fa fa-tasks text-2xl mb-2"></i>
+              <span>待整改项</span>
+            </button>
+            <button id="stat-btn" class="bg-secondary text-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center transition-all-300 hover:shadow-card-hover hover:bg-secondary-dark">
+              <i class="fa fa-bar-chart text-2xl mb-2"></i>
+              <span>数据统计</span>
+            </button>
+            <button id="ai-analysis-btn" class="bg-success text-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center transition-all-300 hover:shadow-card-hover hover:bg-success-dark">
+              <i class="fa fa-lightbulb-o text-2xl mb-2"></i>
+              <span>AI分析</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 最近检查记录 -->
+        <div class="p-4">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">最近检查记录</h2>
+            <a href="#" class="text-primary text-sm">查看全部</a>
+          </div>
+          <div class="space-y-4">
+            <!-- 检查记录项 -->
+            <div class="bg-white rounded-lg shadow-card p-4 transition-all-300 hover:shadow-card-hover">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold">装配车间</h3>
+                  <p class="text-sm text-gray-medium">2023-07-20 14:30</p>
+                </div>
+                <span class="bg-danger text-white text-xs px-2 py-1 rounded-full">3个问题</span>
+              </div>
+              <div class="mt-2 flex items-center text-sm">
+                <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">整理</span>
+                <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">整顿</span>
+                <span class="bg-light text-dark px-2 py-1 rounded-full">安全</span>
+              </div>
+              <div class="mt-3 flex justify-end">
+                <button class="text-primary text-sm flex items-center">
+                  <span>查看详情</span>
+                  <i class="fa fa-angle-right ml-1"></i>
+                </button>
+              </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-card p-4 transition-all-300 hover:shadow-card-hover">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold">仓库</h3>
+                  <p class="text-sm text-gray-medium">2023-07-19 09:15</p>
+                </div>
+                <span class="bg-warning text-white text-xs px-2 py-1 rounded-full">1个问题</span>
+              </div>
+              <div class="mt-2 flex items-center text-sm">
+                <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">整顿</span>
+              </div>
+              <div class="mt-3 flex justify-end">
+                <button class="text-primary text-sm flex items-center">
+                  <span>查看详情</span>
+                  <i class="fa fa-angle-right ml-1"></i>
+                </button>
+              </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-card p-4 transition-all-300 hover:shadow-card-hover">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold">办公区</h3>
+                  <p class="text-sm text-gray-medium">2023-07-18 16:45</p>
+                </div>
+                <span class="bg-success text-white text-xs px-2 py-1 rounded-full">已整改</span>
+              </div>
+              <div class="mt-2 flex items-center text-sm">
+                <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">清洁</span>
+                <span class="bg-light text-dark px-2 py-1 rounded-full">素养</span>
+              </div>
+              <div class="mt-3 flex justify-end">
+                <button class="text-primary text-sm flex items-center">
+                  <span>查看详情</span>
+                  <i class="fa fa-angle-right ml-1"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 检查记录页面 -->
+      <section id="check-record" class="page hidden">
+        <div class="bg-primary text-white p-4 shadow-md">
+          <div class="flex items-center">
+            <button class="back-btn mr-4">
+              <i class="fa fa-arrow-left text-xl"></i>
+            </button>
+            <h1 class="text-xl font-bold">新建检查记录</h1>
+          </div>
+        </div>
+
+        <div class="p-4">
+          <form id="check-form" class="space-y-6">
+            <!-- 检查时间 -->
+            <div class="bg-white rounded-lg shadow-card p-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="check-time">
+                检查时间
+              </label>
+              <input class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" 
+                     id="check-time" type="datetime-local" value="2023-07-21T10:30">
+            </div>
+
+            <!-- 检查地点 -->
+            <div class="bg-white rounded-lg shadow-card p-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="check-location">
+                检查地点
+              </label>
+              <select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" 
+                      id="check-location">
+                <option value="">请选择地点</option>
+                <option value="assembly">装配车间</option>
+                <option value="warehouse">仓库</option>
+                <option value="office">办公区</option>
+                <option value="workshop">生产车间</option>
+                <option value="inspection">检验区</option>
+                <option value="other">其他</option>
+                <option value="curon">簇绒</option>
+              </select>
+              <div id="other-location-container" class="hidden mt-2">
+                <input class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" 
+                       id="other-location" type="text" placeholder="请输入其他地点">
+              </div>
+            </div>
+
+            <!-- 上传照片 -->
+            <div class="bg-white rounded-lg shadow-card p-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2">
+                现场照片
+              </label>
+              <div id="photo-upload-container" class="grid grid-cols-3 gap-4">
+                <div id="photo-upload-btn" class="aspect-square border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-all-300">
+                  <i class="fa fa-camera text-2xl text-gray-400 mb-2"></i>
+                  <span class="text-xs text-gray-500">拍照/上传</span>
+                  <input type="file" id="photo-input" class="hidden" accept="image/*" capture="camera" multiple>
+                </div>
+              </div>
+              <p class="text-xs text-gray-500 mt-2">最多上传9张照片</p>
+            </div>
+
+                存在问题
+              </label>
+              <textarea class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary h-32" 
+                        id="problems" placeholder="请详细描述检查中发现的问题..."></textarea>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">整理</button>
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">整顿</button>
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">清扫</button>
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">清洁</button>
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">素养</button>
+                <button type="button" class="problem-tag bg-light text-dark text-xs px-3 py-1 rounded-full hover:bg-gray-200">安全</button>
+              </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="flex justify-center">
+              <button type="submit" class="bg-primary text-white px-8 py-3 rounded-lg shadow-md hover:bg-primary-dark transition-all-300">
+                提交检查记录
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 整改跟踪页面 -->
+      <section id="rectification" class="page hidden">
+        <div class="bg-primary text-white p-4 shadow-md">
+          <div class="flex items-center">
+            <button class="back-btn mr-4">
+              <i class="fa fa-arrow-left text-xl"></i>
+            </button>
+            <h1 class="text-xl font-bold">整改跟踪</h1>
+          </div>
+        </div>
+
+        <!-- 筛选器 -->
+        <div class="bg-white p-4 shadow-sm">
+          <div class="flex space-x-2">
+            <button class="rect-filter-btn active flex-1 py-2 text-center rounded-md bg-primary text-white text-sm">全部</button>
+            <button class="rect-filter-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">待整改</button>
+            <button class="rect-filter-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">整改中</button>
+            <button class="rect-filter-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">已完成</button>
+          </div>
+        </div>
+
+        <!-- 问题列表 -->
+        <div class="p-4">
+          <div class="space-y-4">
+            <!-- 问题项 - 待整改 -->
+            <div class="bg-white rounded-lg shadow-card overflow-hidden">
+              <div class="p-4 border-b">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="font-bold">装配车间 - 物品摆放混乱</h3>
+                    <p class="text-sm text-gray-medium">检查时间：2023-07-20 14:30</p>
+                  </div>
+                  <span class="bg-danger text-white text-xs px-2 py-1 rounded-full">待整改</span>
+                </div>
+                <div class="mt-2 flex items-center text-sm">
+                  <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">整理</span>
+                  <span class="bg-light text-dark px-2 py-1 rounded-full">安全</span>
+                </div>
+                <p class="mt-2 text-sm text-gray-600">装配区域工具和零件随意摆放，影响工作效率，存在安全隐患。</p>
+              </div>
+              <div class="p-4 bg-gray-50">
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-medium">整改期限：2023-07-25</span>
+                  <button class="rectify-btn text-primary text-sm font-bold">开始整改</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 问题项 - 整改中 -->
+            <div class="bg-white rounded-lg shadow-card overflow-hidden">
+              <div class="p-4 border-b">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="font-bold">仓库 - 缺少标识</h3>
+                    <p class="text-sm text-gray-medium">检查时间：2023-07-19 09:15</p>
+                  </div>
+                  <span class="bg-warning text-white text-xs px-2 py-1 rounded-full">整改中</span>
+                </div>
+                <div class="mt-2 flex items-center text-sm">
+                  <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">整顿</span>
+                </div>
+                <p class="mt-2 text-sm text-gray-600">仓库货架上的物品缺少明确标识，难以快速找到所需物品。</p>
+              </div>
+              <div class="p-4 bg-gray-50">
+                <div class="mb-2">
+                  <h4 class="text-sm font-bold mb-1">整改方案</h4>
+                  <p class="text-sm text-gray-600">已采购标签打印机，正在制作货架标识和物品标签。</p>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-medium">预计完成：2023-07-22</span>
+                  <button class="complete-btn text-success text-sm font-bold">完成整改</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 问题项 - 已完成 -->
+            <div class="bg-white rounded-lg shadow-card overflow-hidden">
+              <div class="p-4 border-b">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="font-bold">办公区 - 桌面杂乱</h3>
+                    <p class="text-sm text-gray-medium">检查时间：2023-07-18 16:45</p>
+                  </div>
+                  <span class="bg-success text-white text-xs px-2 py-1 rounded-full">已完成</span>
+                </div>
+                <div class="mt-2 flex items-center text-sm">
+                  <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">清洁</span>
+                  <span class="bg-light text-dark px-2 py-1 rounded-full">素养</span>
+                </div>
+                <p class="mt-2 text-sm text-gray-600">办公桌面文件和物品摆放杂乱，影响工作效率和办公环境。</p>
+              </div>
+              <div class="p-4 bg-gray-50">
+                <div class="mb-2">
+                  <h4 class="text-sm font-bold mb-1">整改方案</h4>
+                  <p class="text-sm text-gray-600">制定桌面整理标准，配置文件收纳盒，实施5S日常检查制度。</p>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-medium">完成时间：2023-07-20</span>
+                  <button class="view-rect-btn text-primary text-sm font-bold">查看详情</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 问题项 - 待整改 -->
+            <div class="bg-white rounded-lg shadow-card overflow-hidden">
+              <div class="p-4 border-b">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="font-bold">生产车间 - 地面油污</h3>
+                    <p class="text-sm text-gray-medium">检查时间：2023-07-17 11:20</p>
+                  </div>
+                  <span class="bg-danger text-white text-xs px-2 py-1 rounded-full">待整改</span>
+                </div>
+                <div class="mt-2 flex items-center text-sm">
+                  <span class="bg-light text-dark px-2 py-1 rounded-full mr-2">清扫</span>
+                  <span class="bg-light text-dark px-2 py-1 rounded-full">安全</span>
+                </div>
+                <p class="mt-2 text-sm text-gray-600">生产设备周围地面有油污，未及时清理，存在滑倒风险。</p>
+              </div>
+              <div class="p-4 bg-gray-50">
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-medium">整改期限：2023-07-24</span>
+                  <button class="rectify-btn text-primary text-sm font-bold">开始整改</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 整改详情弹窗 -->
+      <div id="rect-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg w-11/12 max-w-md max-h-[90vh] overflow-y-auto">
+          <div class="p-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-bold">整改详情</h3>
+            <button id="close-rect-modal" class="text-gray-500 hover:text-gray-700">
+              <i class="fa fa-times"></i>
+            </button>
+          </div>
+          <div class="p-4">
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">问题描述</h4>
+              <p class="text-sm text-gray-600">办公桌面文件和物品摆放杂乱，影响工作效率和办公环境。</p>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">检查信息</h4>
+              <div class="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <span class="text-gray-500">检查时间：</span>
+                  <span>2023-07-18 16:45</span>
+                </div>
+                <div>
+                  <span class="text-gray-500">检查地点：</span>
+                  <span>办公区</span>
+                </div>
+                <div>
+                  <span class="text-gray-500">问题类型：</span>
+                  <span>清洁、素养</span>
+                </div>
+                <div>
+                  <span class="text-gray-500">严重程度：</span>
+                  <span>一般</span>
+                </div>
+              </div>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">整改前照片</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/babd2be1376f4687ae0d28bf7392bb9d~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260317085514EA09B9BDFA2F5309DFDF&rrcfp=f06b921b&x-expires=1776300988&x-signature=iot8Tr4Jle%2FHIx0Rf5fMlyKG9bY%3D" alt="整改前" class="w-full h-32 object-cover rounded-md">
+              </div>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">整改方案</h4>
+              <p class="text-sm text-gray-600">制定桌面整理标准，配置文件收纳盒，实施5S日常检查制度。</p>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">整改时间</h4>
+              <p class="text-sm text-gray-600">2023-07-20 15:30</p>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">整改效果照片</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/bbd7b9f450454044ac245743422235c7~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260317085514EA09B9BDFA2F5309DFDF&rrcfp=f06b921b&x-expires=1776300988&x-signature=8x8ysS9bYAf6jWkOt3VsTQ2gYvA%3D" alt="整改后" class="w-full h-32 object-cover rounded-md">
+              </div>
+            </div>
+            <div class="mb-4">
+              <h4 class="text-sm font-bold text-gray-700 mb-1">验收结果</h4>
+              <div class="flex items-center">
+                <span class="bg-success text-white text-xs px-2 py-1 rounded-full">验收通过</span>
+                <span class="ml-2 text-sm text-gray-600">2023-07-21 10:15</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 开始整改弹窗 -->
+      <div id="start-rect-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg w-11/12 max-w-md max-h-[90vh] overflow-y-auto">
+          <div class="p-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-bold">开始整改</h3>
+            <button id="close-start-rect-modal" class="text-gray-500 hover:text-gray-700">
+              <i class="fa fa-times"></i>
+            </button>
+          </div>
+          <div class="p-4">
+            <form id="rect-form">
+              <div class="mb-4">
+                <h4 class="text-sm font-bold text-gray-700 mb-1">问题描述</h4>
+                <p class="text-sm text-gray-600" id="rect-problem-desc">装配区域工具和零件随意摆放，影响工作效率，存在安全隐患。</p>
+              </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="rect-plan">
+                  整改方案
+                </label>
+                <textarea class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary h-24" 
+                          id="rect-plan" placeholder="请描述具体的整改方案..."></textarea>
+              </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="rect-time">
+                  计划完成时间
+                </label>
+                <input class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" 
+                       id="rect-time" type="datetime-local">
+              </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">
+                  整改效果照片
+                </label>
+                <div id="rect-photo-container" class="grid grid-cols-3 gap-4">
+                  <div id="rect-photo-upload-btn" class="aspect-square border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-all-300">
+                    <i class="fa fa-camera text-2xl text-gray-400 mb-2"></i>
+                    <span class="text-xs text-gray-500">拍照/上传</span>
+                    <input type="file" id="rect-photo-input" class="hidden" accept="image/*" capture="camera" multiple>
+                  </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">最多上传6张照片</p>
+              </div>
+              <div class="flex justify-end space-x-3">
+                <button type="button" id="save-rect-draft" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                  保存草稿
+                </button>
+                <button type="submit" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark">
+                  提交整改
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据统计页面 -->
+      <section id="statistics" class="page hidden">
+        <div class="bg-primary text-white p-4 shadow-md">
+          <div class="flex items-center">
+            <button class="back-btn mr-4">
+              <i class="fa fa-arrow-left text-xl"></i>
+            </button>
+            <h1 class="text-xl font-bold">数据统计</h1>
+          </div>
+        </div>
+
+        <!-- 时间筛选 -->
+        <div class="bg-white p-4 shadow-sm">
+          <div class="flex space-x-2">
+            <button class="stat-time-btn active flex-1 py-2 text-center rounded-md bg-primary text-white text-sm">本周</button>
+            <button class="stat-time-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">本月</button>
+            <button class="stat-time-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">季度</button>
+            <button class="stat-time-btn flex-1 py-2 text-center rounded-md bg-light text-dark text-sm">年度</button>
+          </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="p-4 grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <p class="text-gray-medium text-sm">检查次数</p>
+            <p class="text-3xl font-bold text-primary">28</p>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-success">+5 较上周</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <p class="text-gray-medium text-sm">发现问题</p>
+            <p class="text-3xl font-bold text-danger">42</p>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-danger">+8 较上周</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <p class="text-gray-medium text-sm">整改完成</p>
+            <p class="text-3xl font-bold text-success">36</p>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-success">+12 较上周</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <p class="text-gray-medium text-sm">整改率</p>
+            <p class="text-3xl font-bold text-warning">85.7%</p>
+            <div class="mt-2 text-xs text-gray-medium">
+              <span class="text-success">+2.3% 较上周</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 问题类型分布 -->
+        <div class="p-4">
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <h3 class="text-lg font-bold mb-4">问题类型分布</h3>
+            <div class="h-64">
+              <canvas id="problem-type-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 区域问题统计 -->
+        <div class="p-4">
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <h3 class="text-lg font-bold mb-4">区域问题统计</h3>
+            <div class="h-64">
+              <canvas id="location-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 整改趋势 -->
+        <div class="p-4">
+          <div class="bg-white rounded-lg shadow-card p-4">
+            <h3 class="text-lg font-bold mb-4">整改趋势</h3>
+            <div class="h-64">
+              <canvas id="rect-trend-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 个人中心页面 -->
+      <section id="profile" class="page hidden">
+        <div class="bg-primary text-white p-4 shadow-md">
+          <div class="flex items-center">
+            <button class="back-btn mr-4">
+              <i class="fa fa-arrow-left text-xl"></i>
+            </button>
+            <h1 class="text-xl font-bold">个人中心</h1>
+          </div>
+        </div>
+
+        <!-- 用户信息 -->
+        <div class="bg-white p-4 flex items-center">
+          <div class="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-bold">
+            管
+          </div>
+          <div class="ml-4">
+            <h3 class="text-lg font-bold">管理员</h3>
+            <p class="text-sm text-gray-medium">6S管理专员</p>
+          </div>
+          <div class="ml-auto">
+            <button class="text-primary">
+              <i class="fa fa-cog text-xl"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 功能菜单 -->
+        <div class="mt-4 bg-white rounded-lg shadow-sm overflow-hidden">
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-primary bg-opacity-10 flex items-center justify-center text-primary">
+                <i class="fa fa-user"></i>
+              </div>
+              <span class="ml-3">个人信息</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-success bg-opacity-10 flex items-center justify-center text-success">
+                <i class="fa fa-check-square-o"></i>
+              </div>
+              <span class="ml-3">我的检查</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-warning bg-opacity-10 flex items-center justify-center text-warning">
+                <i class="fa fa-tasks"></i>
+              </div>
+              <span class="ml-3">我的整改</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-danger bg-opacity-10 flex items-center justify-center text-danger">
+                <i class="fa fa-bell"></i>
+              </div>
+              <span class="ml-3">通知中心</span>
+              <span class="ml-2 bg-danger text-white text-xs px-2 py-0.5 rounded-full">3</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+        </div>
+
+        <!-- 系统菜单 -->
+        <div class="mt-4 bg-white rounded-lg shadow-sm overflow-hidden">
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                <i class="fa fa-book"></i>
+              </div>
+              <span class="ml-3">6S知识</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                <i class="fa fa-question-circle"></i>
+              </div>
+              <span class="ml-3">帮助中心</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 border-b hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                <i class="fa fa-info-circle"></i>
+              </div>
+              <span class="ml-3">关于我们</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+          <button class="w-full flex items-center justify-between p-4 hover:bg-gray-50">
+            <div class="flex items-center">
+              <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                <i class="fa fa-sign-out"></i>
+              </div>
+              <span class="ml-3">退出登录</span>
+            </div>
+            <i class="fa fa-angle-right text-gray-400"></i>
+          </button>
+        </div>
+
+        <!-- 版本信息 -->
+        <div class="mt-4 p-4 text-center text-sm text-gray-500">
+          <p>当前版本：v1.0.0</p>
+          <p class="mt-1">© 2023 6S检查助手</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航栏 -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white shadow-lg border-t border-gray-200 z-10">
+      <div class="flex justify-around">
+        <button class="nav-btn active flex flex-col items-center justify-center py-2 px-4 flex-1" data-target="dashboard">
+          <i class="fa fa-home text-xl"></i>
+          <span class="text-xs mt-1">首页</span>
+        </button>
+        <button class="nav-btn flex flex-col items-center justify-center py-2 px-4 flex-1" data-target="check-record">
+          <i class="fa fa-camera text-xl"></i>
+          <span class="text-xs mt-1">检查</span>
+        </button>
+        <button class="nav-btn flex flex-col items-center justify-center py-2 px-4 flex-1" data-target="rectification">
+          <i class="fa fa-tasks text-xl"></i>
+          <span class="text-xs mt-1">整改</span>
+        </button>
+        <button class="nav-btn flex flex-col items-center justify-center py-2 px-4 flex-1" data-target="statistics">
+          <i class="fa fa-bar-chart text-xl"></i>
+          <span class="text-xs mt-1">统计</span>
+        </button>
+        <button class="nav-btn flex flex-col items-center justify-center py-2 px-4 flex-1" data-target="profile">
+          <i class="fa fa-user text-xl"></i>
+          <span class="text-xs mt-1">我的</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // 页面切换功能
+    document.addEventListener('DOMContentLoaded', function() {
+      // 导航按钮点击事件
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const pages = document.querySelectorAll('.page');
+      
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          const target = this.getAttribute('data-target');
+          
+          // 更新导航按钮状态
+          navBtns.forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          
+          // 显示目标页面，隐藏其他页面
+          pages.forEach(page => {
+            if (page.id === target) {
+              page.classList.remove('hidden');
+              page.classList.add('active');
+            } else {
+              page.classList.add('hidden');
+              page.classList.remove('active');
+            }
+          });
+        });
+      });
+      
+      // 返回按钮点击事件
+      const backBtns = document.querySelectorAll('.back-btn');
+      backBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          // 默认返回首页
+          document.querySelector('[data-target="dashboard"]').click();
+        });
+      });
+      
+      // 快速操作按钮点击事件
+      document.getElementById('new-check-btn').addEventListener('click', function() {
+        document.querySelector('[data-target="check-record"]').click();
+      });
+      
+      document.getElementById('pending-rect-btn').addEventListener('click', function() {
+        document.querySelector('[data-target="rectification"]').click();
+      });
+      
+      document.getElementById('stat-btn').addEventListener('click', function() {
+        document.querySelector('[data-target="statistics"]').click();
+      });
+      
+      // 检查地点选择事件
+      const locationSelect = document.getElementById('check-location');
+      const otherLocationContainer = document.getElementById('other-location-container');
+      
+      locationSelect.addEventListener('change', function() {
+        if (this.value === 'other') {
+          otherLocationContainer.classList.remove('hidden');
+        } else {
+          otherLocationContainer.classList.add('hidden');
+        }
+      });
+      
+      // 照片上传功能
+      const photoUploadBtn = document.getElementById('photo-upload-btn');
+      const photoInput = document.getElementById('photo-input');
+      const photoContainer = document.getElementById('photo-upload-container');
+      
+      photoUploadBtn.addEventListener('click', function() {
+        photoInput.click();
+      });
+      
+      photoInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+          // 模拟图片上传，实际应用中需要处理真实文件上传
+          const fileCount = this.files.length;
+          const maxFiles = 9;
+          const currentPhotos = photoContainer.querySelectorAll('.photo-preview').length;
+          const remainingSlots = maxFiles - currentPhotos;
+          const filesToAdd = Math.min(fileCount, remainingSlots);
+          
+          for (let i = 0; i < filesToAdd; i++) {
+            // 在实际应用中，这里应该使用FileReader读取文件内容
+            // 这里使用模拟图片URL
+            const imgUrl = i % 2 === 0 
+              ? 'https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/babd2be1376f4687ae0d28bf7392bb9d~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260317085514EA09B9BDFA2F5309DFDF&rrcfp=f06b921b&x-expires=1776300988&x-signature=iot8Tr4Jle%2FHIx0Rf5fMlyKG9bY%3D'
+              : 'https://p3-doubao-search-sign.byteimg.com/labis/02c94814a4f9b627b486bafe2faddeec~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1789260965&x-signature=1dv3ELYPx24zAeLlXBHbZHplD1k%3D';
+            
+            const photoPreview = document.createElement('div');
+            photoPreview.className = 'photo-preview relative aspect-square rounded-lg overflow-hidden';
+            photoPreview.innerHTML = `
+              <img src="${imgUrl}" alt="预览图" class="w-full h-full object-cover">
+              <button type="button" class="delete-photo absolute top-1 right-1 bg-black bg-opacity-50 text-white rounded-full w-6 h-6 flex items-center justify-center">
+                <i class="fa fa-times"></i>
+              </button>
+            `;
+            
+            // 插入到上传按钮前面
+            photoContainer.insertBefore(photoPreview, photoUploadBtn);
+            
+            // 添加删除照片功能
+            const deleteBtn = photoPreview.querySelector('.delete-photo');
+            deleteBtn.addEventListener('click', function() {
+              photoPreview.remove();
+              // 如果照片数量减少到最大限制以下，显示上传按钮
+              if (photoContainer.querySelectorAll('.photo-preview').length < maxFiles) {
+                photoUploadBtn.classList.remove('hidden');
+              }
+            });
+          }
+          
+          // 如果达到最大照片数量，隐藏上传按钮
+          if (currentPhotos + filesToAdd >= maxFiles) {
+            photoUploadBtn.classList.add('hidden');
+          }
+          
+          // 清空input，允许重新选择相同文件
+          this.value = '';
+          
+          // 如果启用了AI识别，显示AI分析结果（模拟）
+          if (document.getElementById('ai-toggle').checked) {
+            setTimeout(() => {
+              document.getElementById('ai-result').classList.remove('hidden');
+            }, 1500);
+          }
+        }
+      });
+      
+      // AI辅助识别开关
+      const aiToggle = document.getElementById('ai-toggle');
+      const aiContainer = document.getElementById('ai-analysis-container');
+      
+      aiToggle.addEventListener('change', function() {
+        if (this.checked) {
+          aiContainer.classList.remove('hidden');
+          // 如果已有上传的照片，自动触发AI分析
+          const hasPhotos = photoContainer.querySelectorAll('.photo-preview').length > 0;
+          if (hasPhotos) {
+            setTimeout(() => {
+              document.getElementById('ai-result').classList.remove('hidden');
+            }, 1500);
+          }
+        } else {
+          aiContainer.classList.add('hidden');
+          document.getElementById('ai-result').classList.add('hidden');
+        }
+      });
+      
+      // 问题标签点击事件
+      const problemTags = document.querySelectorAll('.problem-tag');
+      const problemsTextarea = document.getElementById('problems');
+      
+      problemTags.forEach(tag => {
+        tag.addEventListener('click', function() {
+          const tagText = this.textContent;
+          // 在文本框中插入标签
+          const currentText = problemsTextarea.value;
+          const newText = currentText ? `${currentText}\n【${tagText}】` : `【${tagText}】`;
+          problemsTextarea.value = newText;
+          // 聚焦到文本框
+          problemsTextarea.focus();
+        });
+      });
+      
+      // 检查表单提交事件
+      const checkForm = document.getElementById('check-form');
+      checkForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // 获取表单数据
+        const checkTime = document.getElementById('check-time').value;
+        const location = document.getElementById('check-location').value;
+        const otherLocation = document.getElementById('other-location').value;
+        const problems = document.getElementById('problems').value;
+        
+        // 验证必填字段
+        if (!checkTime || !location || !problems) {
+          alert('请填写所有必填字段！');
+          return;
+        }
+        
+        // 实际应用中这里应该发送数据到服务器
+        // 这里模拟提交成功
+        alert('检查记录提交成功！');
+        
+        // 重置表单
+        checkForm.reset();
+        // 清空照片预览
+        document.querySelectorAll('.photo-preview').forEach(preview => preview.remove());
+        photoUploadBtn.classList.remove('hidden');
+        // 重置AI分析
+        aiToggle.checked = false;
+        aiContainer.classList.add('hidden');
+        document.getElementById('ai-result').classList.add('hidden');
+        // 返回首页
+        document.querySelector('[data-target="dashboard"]').click();
+      });
+      
+      // 整改跟踪筛选按钮
+      const rectFilterBtns = document.querySelectorAll('.rect-filter-btn');
+      
+      rectFilterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          rectFilterBtns.forEach(b => {
+            b.classList.remove('active', 'bg-primary', 'text-white');
+            b.classList.add('bg-light', 'text-dark');
+          });
+          this.classList.add('active', 'bg-primary', 'text-white');
+          this.classList.remove('bg-light', 'text-dark');
+          
+          // 实际应用中这里应该根据筛选条件更新问题列表
+          // 这里仅做演示，不实际筛选
+        });
+      });
+      
+      // 查看整改详情
+      const viewRectBtns = document.querySelectorAll('.view-rect-btn');
+      const rectDetailModal = document.getElementById('rect-detail-modal');
+      const closeRectModal = document.getElementById('close-rect-modal');
+      
+      viewRectBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          rectDetailModal.classList.remove('hidden');
+        });
+      });
+      
+      closeRectModal.addEventListener('click', function() {
+        rectDetailModal.classList.add('hidden');
+      });
+      
+      // 点击模态框外部关闭
+      rectDetailModal.addEventListener('click', function(e) {
+        if (e.target === this) {
+          this.classList.add('hidden');
+        }
+      });
+      
+      // 开始整改按钮
+      const rectifyBtns = document.querySelectorAll('.rectify-btn');
+      const startRectModal = document.getElementById('start-rect-modal');
+      const closeStartRectModal = document.getElementById('close-start-rect-modal');
+      
+      rectifyBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          // 获取问题描述
+          const problemItem = this.closest('.bg-white');
+          const problemTitle = problemItem.querySelector('h3').textContent;
+          const problemDesc = problemItem.querySelector('p.text-gray-600').textContent;
+          
+          // 设置到弹窗中
+          document.getElementById('rect-problem-desc').textContent = problemDesc;
+          
+          // 显示弹窗
+          startRectModal.classList.remove('hidden');
+        });
+      });
+      
+      closeStartRectModal.addEventListener('click', function() {
+        startRectModal.classList.add('hidden');
+      });
+      
+      // 点击模态框外部关闭
+      startRectModal.addEventListener('click', function(e) {
+        if (e.target === this) {
+          this.classList.add('hidden');
+        }
+      });
+      
+      // 整改照片上传功能
+      const rectPhotoUploadBtn = document.getElementById('rect-photo-upload-btn');
+      const rectPhotoInput = document.getElementById('rect-photo-input');
+      const rectPhotoContainer = document.getElementById('rect-photo-container');
+      
+      rectPhotoUploadBtn.addEventListener('click', function() {
+        rectPhotoInput.click();
+      });
+      
+      rectPhotoInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+          // 模拟图片上传，实际应用中需要处理真实文件上传
+          const fileCount = this.files.length;
+          const maxFiles = 6;
+          const currentPhotos = rectPhotoContainer.querySelectorAll('.rect-photo-preview').length;
+          const remainingSlots = maxFiles - currentPhotos;
+          const filesToAdd = Math.min(fileCount, remainingSlots);
+          
+          for (let i = 0; i < filesToAdd; i++) {
+            // 在实际应用中，这里应该使用FileReader读取文件内容
+            // 这里使用模拟图片URL
+            const imgUrl = 'https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/bbd7b9f450454044ac245743422235c7~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260317085514EA09B9BDFA2F5309DFDF&rrcfp=f06b921b&x-expires=1776300988&x-signature=8x8ysS9bYAf6jWkOt3VsTQ2gYvA%3D';
+            
+            const photoPreview = document.createElement('div');
+            photoPreview.className = 'rect-photo-preview relative aspect-square rounded-lg overflow-hidden';
+            photoPreview.innerHTML = `
+              <img src="${imgUrl}" alt="预览图" class="w-full h-full object-cover">
+              <button type="button" class="delete-rect-photo absolute top-1 right-1 bg-black bg-opacity-50 text-white rounded-full w-6 h-6 flex items-center justify-center">
+                <i class="fa fa-times"></i>
+              </button>
+            `;
+            
+            // 插入到上传按钮前面
+            rectPhotoContainer.insertBefore(photoPreview, rectPhotoUploadBtn);
+            
+            // 添加删除照片功能
+            const deleteBtn = photoPreview.querySelector('.delete-rect-photo');
+            deleteBtn.addEventListener('click', function() {
+              photoPreview.remove();
+              // 如果照片数量减少到最大限制以下，显示上传按钮
+              if (rectPhotoContainer.querySelectorAll('.rect-photo-preview').length < maxFiles) {
+                rectPhotoUploadBtn.classList.remove('hidden');
+              }
+            });
+          }
+          
+          // 如果达到最大照片数量，隐藏上传按钮
+          if (currentPhotos + filesToAdd >= maxFiles) {
+            rectPhotoUploadBtn.classList.add('hidden');
+          }
+          
+          // 清空input，允许重新选择相同文件
+          this.value = '';
+        }
+      });
+      
+      // 整改表单提交事件
+      const rectForm = document.getElementById('rect-form');
+      rectForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // 获取表单数据
+        const rectPlan = document.getElementById('rect-plan').value;
+        const rectTime = document.getElementById('rect-time').value;
+        
+        // 验证必填字段
+        if (!rectPlan || !rectTime) {
+          alert('请填写整改方案和计划完成时间！');
+          return;
+        }
+        
+        // 验证是否上传了整改照片
+        const hasPhotos = rectPhotoContainer.querySelectorAll('.rect-photo-preview').length > 0;
+        if (!hasPhotos) {
+          alert('请至少上传一张整改效果照片！');
+          return;
+        }
+        
+        // 实际应用中这里应该发送数据到服务器
+        // 这里模拟提交成功
+        alert('整改信息提交成功！');
+        
+        // 关闭弹窗
+        startRectModal.classList.add('hidden');
+        
+        // 更新问题状态（模拟）
+        // 实际应用中应该根据服务器返回的结果更新
+        const rectifyBtn = document.querySelector('.rectify-btn');
+        if (rectifyBtn) {
+          const problemItem = rectifyBtn.closest('.bg-white');
+          const statusBadge = problemItem.querySelector('.bg-danger');
+          statusBadge.className = 'bg-success text-white text-xs px-2 py-1 rounded-full';
+          statusBadge.textContent = '已完成';
+          
+          const actionBtn = problemItem.querySelector('.rectify-btn');
+          actionBtn.className = 'view-rect-btn text-primary text-sm font-bold';
+          actionBtn.textContent = '查看详情';
+          actionBtn.removeEventListener('click', openStartRectModal);
+          actionBtn.addEventListener('click', function() {
+            document.getElementById('rect-detail-modal').classList.remove('hidden');
+          });
+        }
+      });
+      
+      // 保存整改草稿
+      document.getElementById('save-rect-draft').addEventListener('click', function() {
+        alert('整改草稿已保存！');
+        startRectModal.classList.add('hidden');
+      });
+      
+      // 完成整改按钮
+      const completeBtns = document.querySelectorAll('.complete-btn');
+      completeBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          const problemItem = this.closest('.bg-white');
+          const statusBadge = problemItem.querySelector('.bg-warning');
+          statusBadge.className = 'bg-success text-white text-xs px-2 py-1 rounded-full';
+          statusBadge.textContent = '已完成';
+          
+          this.className = 'view-rect-btn text-primary text-sm font-bold';
+          this.textContent = '查看详情';
+          this.removeEventListener('click', arguments.callee);
+          this.addEventListener('click', function() {
+            document.getElementById('rect-detail-modal').classList.remove('hidden');
+          });
+        });
+      });
+      
+      // 统计页面时间筛选按钮
+      const statTimeBtns = document.querySelectorAll('.stat-time-btn');
+      
+      statTimeBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          statTimeBtns.forEach(b => {
+            b.classList.remove('active', 'bg-primary', 'text-white');
+            b.classList.add('bg-light', 'text-dark');
+          });
+          this.classList.add('active', 'bg-primary', 'text-white');
+          this.classList.remove('bg-light', 'text-dark');
+          
+          // 更新图表数据（模拟）
+          updateCharts(this.textContent.trim());
+        });
+      });
+      
+      // 初始化图表
+      initCharts();
+    });
+    
+    // 初始化图表
+    function initCharts() {
+      // 问题类型分布图表
+      const problemTypeCtx = document.getElementById('problem-type-chart').getContext('2d');
+      window.problemTypeChart = new Chart(problemTypeCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['整理', '整顿', '清扫', '清洁', '素养', '安全'],
+          datasets: [{
+            data: [12, 8, 5, 7, 4, 6],
+            backgroundColor: [
+              '#F44336',
+              '#FFC107',
+              '#2196F3',
+              '#4CAF50',
+              '#9C27B0',
+              '#FF9800'
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                boxWidth: 12,
+                padding: 15
+              }
+            }
+          }
+        }
+      });
+      
+      // 区域问题统计图表
+      const locationCtx = document.getElementById('location-chart').getContext('2d');
+      window.locationChart = new Chart(locationCtx, {
+        type: 'bar',
+        data: {
+          labels: ['装配车间', '仓库', '办公区', '生产车间', '检验区', '其他'],
+          datasets: [{
+            label: '问题数量',
+            data: [15, 10, 8, 5, 3, 1],
+            backgroundColor: '#1E88E5',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 5
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+      
+      // 整改趋势图表
+      const rectTrendCtx = document.getElementById('rect-trend-chart').getContext('2d');
+      window.rectTrendChart = new Chart(rectTrendCtx, {
+        type: 'line',
+        data: {
+          labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+          datasets: [
+            {
+              label: '发现问题',
+              data: [8, 5, 7, 4, 6, 3, 2],
+              borderColor: '#F44336',
+              backgroundColor: 'rgba(244, 67, 54, 0.1)',
+              fill: true,
+              tension: 0.4
+            },
+            {
+              label: '完成整改',
+              data: [6, 4, 5, 7, 3, 2, 1],
+              borderColor: '#4CAF50',
+              backgroundColor: 'rgba(76, 175, 80, 0.1)',
+              fill: true,
+              tension: 0.4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+    
+    // 更新图表数据（模拟）
+    function updateCharts(timeRange) {
+      let problemTypeData, locationData, trendLabels, foundProblems, completedRect;
+      
+      switch(timeRange) {
+        case '本周':
+          problemTypeData = [12, 8, 5, 7, 4, 6];
+          locationData = [15, 10, 8, 5, 3, 1];
+          trendLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+          foundProblems = [8, 5, 7, 4, 6, 3, 2];
+          completedRect = [6, 4, 5, 7, 3, 2, 1];
+          break;
+        case '本月':
+          problemTypeData = [35, 28, 20, 18, 15, 22];
+          locationData = [42, 35, 28, 22, 15, 8];
+          trendLabels = ['第1周', '第2周', '第3周', '第4周'];
+          foundProblems = [25, 32, 28, 22];
+          completedRect = [20, 25, 30, 28];
+          break;
+        case '季度':
+          problemTypeData = [85, 72, 60, 55, 48, 65];
+          locationData = [95, 88, 75, 62, 45, 35];
+          trendLabels = ['1月', '2月', '3月'];
+          foundProblems = [85, 92, 78];
+          completedRect = [80, 85, 88];
+          break;
+        case '年度':
+          problemTypeData = [320, 285, 245, 210, 185, 235];
+          locationData = [350, 320, 280, 245, 195, 175];
+          trendLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
+          foundProblems = [280, 255, 270, 245];
+          completedRect = [265, 240, 260, 255];
+          break;
+      }
+      
+      // 更新问题类型分布图表
+      window.problemTypeChart.data.datasets[0].data = problemTypeData;
+      window.problemTypeChart.update();
+      
+      // 更新区域问题统计图表
+      window.locationChart.data.datasets[0].data = locationData;
+      window.locationChart.update();
+      
+      // 更新整改趋势图表
+      window.rectTrendChart.data.labels = trendLabels;
+      window.rectTrendChart.data.datasets[0].data = foundProblems;
+      window.rectTrendChart.data.datasets[1].data = completedRect;
+      window.rectTrendChart.update();
+    }
+  </script>
+</body>
+</html>
